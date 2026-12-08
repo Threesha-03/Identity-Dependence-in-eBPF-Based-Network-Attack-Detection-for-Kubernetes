@@ -1,6 +1,7 @@
 /.venv/
-/k8s-ebpf-runtime-detection-main/
 .env
+# The unfinished draft contains placeholders; use PAPER_UPDATED.txt instead.
+/k8s-ebpf-runtime-detection-main/PAPER_DRAFT.md
 # ── Local tooling / editor state (NOT part of the research) ──────────
 .claude/
 .vscode/

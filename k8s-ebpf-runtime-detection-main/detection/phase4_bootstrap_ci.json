@@ -1,0 +1,51 @@
+{
+  "bootstrap_ci": [
+    {
+      "model": "RandomForest",
+      "auprc_point": 0.539145,
+      "ci_low": 0.483727,
+      "ci_high": 0.597449,
+      "n_folds": 2
+    },
+    {
+      "model": "ExtraTrees",
+      "auprc_point": 0.524755,
+      "ci_low": 0.471863,
+      "ci_high": 0.577205,
+      "n_folds": 2
+    },
+    {
+      "model": "XGBoost",
+      "auprc_point": 0.469954,
+      "ci_low": 0.409507,
+      "ci_high": 0.532986,
+      "n_folds": 2
+    }
+  ],
+  "wilcoxon": [
+    {
+      "pair": "RandomForest vs ExtraTrees",
+      "model_a": "RandomForest",
+      "model_b": "ExtraTrees",
+      "statistic": 1.0,
+      "p_value": 1.0,
+      "significant_p05": false
+    },
+    {
+      "pair": "RandomForest vs XGBoost",
+      "model_a": "RandomForest",
+      "model_b": "XGBoost",
+      "statistic": 1.0,
+      "p_value": 1.0,
+      "significant_p05": false
+    },
+    {
+      "pair": "ExtraTrees vs XGBoost",
+      "model_a": "ExtraTrees",
+      "model_b": "XGBoost",
+      "statistic": 1.0,
+      "p_value": 1.0,
+      "significant_p05": false
+    }
+  ]
+}

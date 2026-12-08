@@ -1,0 +1,10 @@
+experiment,model,train_attack_type,test_attack_type,precision,recall,f1,fpr,auprc,tp,fp,fn,tn,threshold
+Train on Attack A → Test on Attack B,RandomForest,A,B,1.0,0.154321,0.26738,0.0,0.390825,50,0,274,953901,0.5
+Train on Attack A → Test on Attack B,ExtraTrees,A,B,1.0,0.154321,0.26738,0.0,0.223547,50,0,274,953901,0.5
+Train on Attack A → Test on Attack B,XGBoost,A,B,0.892857,0.154321,0.263158,6e-06,0.270182,50,6,274,953895,0.5
+Train on Attack B → Test on Attack A,RandomForest,B,A,0.0,0.0,0.0,0.0,0.620236,0,0,132,953901,0.5
+Train on Attack B → Test on Attack A,ExtraTrees,B,A,0.0,0.0,0.0,0.0,0.030583,0,0,132,953901,0.5
+Train on Attack B → Test on Attack A,XGBoost,B,A,0.0,0.0,0.0,0.0,0.00012,0,0,132,953901,0.5
+Full attacks (sanity check),RandomForest,AB,AB,1.0,1.0,1.0,0.0,1.0,456,0,0,953901,0.5
+Full attacks (sanity check),ExtraTrees,AB,AB,1.0,1.0,1.0,0.0,1.0,456,0,0,953901,0.5
+Full attacks (sanity check),XGBoost,AB,AB,0.784741,0.631579,0.699878,8.3e-05,0.854134,288,79,168,953822,0.5

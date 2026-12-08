@@ -1,0 +1,588 @@
+Identity Dependence and Behavioural Window Features in
+eBPF-Based Network Attack Detection for Kubernetes: A Re
+evaluation under Forward-Chaining Validation
+Threesha
+Nitte (Deemed to be University)
+Department of CSE,
+NMAM Institute of Technology,
+Nitte - 574110, Karnataka, India
+nu26cyb16@nmamit.in
+Abstract-Machine-learning detectors for container
+networks are usually judged on random or loosely
+ordered splits, which can overstate how well they will
+behave in a live cluster. We re-examine a published
+Random Forest and rule-based detector that classifies
+eBPF-derived network flows in Kubernetes, using a
+dataset of 3.18 million flows of which only 456 (0.014%)
+are malicious. Under forward-chaining validation, which
+trains only on earlier traffic, the forest reaches an
+AUPRC of 0.523 and an F1-score of 0.641 (0.284 and
+0.552 in the base evaluation, which used a different fold
+set), but it depends strongly on pod and namespace
+identity: removing identity features lowers the area under
+the precision-recall curve (AUPRC) from 0.523 to 0.226.
+To reduce this dependence we derive ten behavioural
+features aggregated per source pod over 10 s and 60 s
+windows; a 60 s window without any identity input
+reaches an AUPRC of 0.435. We then benchmark ten
+classifiers, compare five class-imbalance strategies, and
+test rule/ML score fusion. Tree ensembles lead the
+benchmark (AUPRC about 0.55–0.56), whereas
+unsupervised detectors perform close to chance.
+However, only two forward-chaining test folds contain
+attacks, so the differences between the leading models are
+small relative to fold-to-fold variation. We therefore
+present our results as evidence about evaluation practice
+and identity leakage rather than as a final ranking of
+detectors.
+Index Terms-Kubernetes security, eBPF, network intrusion
+detection, class imbalance, forward-chaining validation
+I. INTRODUCTION
+Kubernetes is now widely adopted, and its flat pod
+network, together with misconfigurations such as missing
+network policies or over-broad RBAC permissions, gives an
+attacker who controls one pod room to move sideways.
+Kubernetes clusters run many short-lived workloads that talk
+to each other over a flat pod network. This makes east–west
+traffic both hard to police and attractive to attackers who have
+already compromised one pod. Extended Berkeley Packet
+Filter (eBPF) probes can export per-flow telemetry from the
+kernel at low cost, and recent work has used such telemetry
+to detect lateral movement, scanning and misconfigured
+Dr. Shashank Shetty1
+Nitte (Deemed to be University)
+Department of CSE,
+NMAM Institute of Technology,
+Nitte - 574110, Karnataka, India
+shashankshetty@nitte.edu.in
+access [1]. The study we build on [1] evaluates Hubble/eBPF
+telemetry in a controlled testbed, trains a Random Forest on
+thirteen per-flow attributes and pairs it with four hand-written
+rules; it uses blocked time-window validation and already
+notes that its destination-side importance may reflect the
+fixed topology of the testbed.
+Reported detection quality in security machine learning is
+often sensitive to how data are split and which attributes are
+allowed into the model [2]. Two concerns apply here. First,
+if flows from the future are used for training, the score
+reflects interpolation rather than prediction. Second, if the
+model can read pod and namespace names, it may memorise
+which workloads were targeted in one cluster instead of
+learning what an attack looks like. Neither concern is a flaw
+in a single paper; both are common pitfalls, and both can be
+tested.
+This paper reproduces the baseline and then probes it. Our
+contributions are as follows. (1) We re-evaluate the baseline
+with forward-chaining validation and encoders fitted on
+training data only. (2) We quantify identity dependence
+through feature ablation. (3) We propose ten identity-free
+behavioural features computed per source pod over 10 s and
+60 s windows. (4) We benchmark ten classifiers and five
+imbalance strategies under one protocol, and (5) we test
+rule/ML score fusion. Throughout, we state where the data
+are too small to support a conclusion.
+II. BACKGROUND AND RELATED WORK
+Tree ensembles remain strong baselines for tabular
+network data. We use Random Forest, Extremely
+Randomised Trees and the gradient-boosting libraries
+XGBoost and LightGBM; Random Forest is still widely
+applied to intrusion data, for example with SMOTE
+oversampling [4]. For settings with few labelled attacks,
+unsupervised detectors such as Isolation Forest, Local Outlier
+Factor and autoencoders are often proposed, although the
+rarity of attacks makes it hard to turn anomaly scores into
+alarms that analysts can trust (the base-rate fallacy) [2]. Gated
+recurrent units offer a sequential alternative.
+Evaluation under temporal drift is a recognised concern in
+network intrusion detection. Partitioning data without
+respecting time order can introduce temporal bias and
+Corresponding author. Email: shashankshetty@nitte.edu.in
+inflated performance, and class imbalance is a further
+limitation of existing datasets [2]. When positives are
+extremely rare, a low false-alarm rate can still produce many
+false alarms (the base-rate fallacy) [2], so we use the
+precision–recall curve and AUPRC as the main metrics.
+Oversampling by SMOTE is a common remedy for
+imbalance, and SMOTE with Random Forest has been
+applied to intrusion data [4]; we compare it against weighting
+and undersampling.
+Recent work on intrusion detection in Kubernetes covers
+anomaly-based monitoring of cluster infrastructure [5],
+intrusion detection for microservices [6], multidimensional
+detection for containerised environments [7], eBPF telemetry
+combined with machine learning [8], hierarchical machine
+learning detectors [9], and, more recently, language-model
+based detectors [10], [11]. Other studies link detection to
+response, through network-policy orchestration [12], service
+mesh containment of lateral movement [13], runtime
+mitigation with Falco and Kyverno [14], and reduction of the
+exposed API surface [15]. Runtime monitoring based on
+eBPF has also been paired with machine learning for
+container threats such as cryptojacking [16]. The present
+paper complements these works by measuring, on a public
+dataset, how much a flow-level detector relies on workload
+identity and how it behaves under time-ordered validation.
+III. DATA AND EVALUATION PROTOCOL
+A. Dataset
+We use the public dataset released with the base study [1],
+[17]. It was collected with Hubble/eBPF telemetry in a
+controlled four-node kind-based Kubernetes testbed in which
+three
+misconfigurations
+were
+introduced
+(absent
+NetworkPolicies, excessive RBAC permissions and
+privileged container execution) and four attack scenarios
+were run. The base study labelled flows with a four-stage
+ground-truth procedure; its labels mainly represent cross
+namespace service discovery and unauthorised access to
+internal services, not host-local or payload-level attacks. The
+dataset contains 3,180,125 flows, of which 456 (0.014%) are
+labelled malicious and 3,179,669 are benign. For our leave
+one-attack-out experiments the attack records are split into
+two groups, which we call A (132 flows) and B (324 flows).
+A classifier that guessed at random would reach an AUPRC
+of only 0.000289, the prevalence of the positive class
+(0.000289 in the two test folds). Each flow carries thirteen
+attributes: encoded source and destination pod, encoded
+source and destination namespace, a source and a destination
+identity string, the observation point, source and destination
+ports, and the binary indicators is_sensitive_port, cross_ns,
+has_syn and has_fin. Attack records occur at only two of the
+three Hubble observation points: 232 at TO_ENDPOINT and
+224 at TO_OVERLAY, against none among the 2,275,761
+TO_STACK flows (χ² = 2610.1, 2 d.o.f., p < 0.001). This
+association follows the network topology, and dropping the
+observation point costs little (Section V-B).
+B. Forward-Chaining Validation
+The data are ordered by time and cut into five consecutive
+folds. For fold k, the model is trained on folds before k and
+tested on fold k, so no future traffic reaches training. Folds 3
+and 4 contain no attacks and are skipped, and fold 1 has no
+earlier data to train on, so forward-chaining leaves two usable
+test folds (folds 2 and 5, with 104 and 264 attacks). The base
+study’s blocked validation instead used three folds (1, 2 and
+5, with 88, 104 and 264 attacks), so the two protocols are not
+scored on identical rows. Categorical encoders are fitted on
+training data only; fitting them on the full dataset before
+splitting, as in the original code, lets test-set categories shape
+the encoding. Every model and rule set is scored on the same
+folds so that comparisons are like for like. All learners use
+standard open-source implementations.
+C. Metrics
+Let TP, TN, FP and FN denote true positives, true
+negatives, false positives and false negatives. At a probability
+threshold of 0.5, unless stated otherwise, we report
+Accuracy = (TP + TN) / (TP + TN + FP + FN)
+(1)
+Precision = TP / (TP + FP),  Recall = TP / (TP + FN) (2)
+F1 = 2·Precision·Recall / (Precision + Recall)
+(3)
+FPR = FP / (FP + TN)
+(4)
+as well as the threshold-free average precision, which we call
+AUPRC,
+AUPRC = Σn=1N (Rn − Rn−1) Pn
+(5)
+where Pnand Rn are the precision and recall at the n-th ranked
+threshold. Fold-level AUPRC is averaged across valid folds
+(mean ± population standard deviation) except where we
+state that scores are pooled. Because of the extreme
+imbalance, accuracy is reported only alongside an all-benign
+baseline.
+IV. METHODS
+Fig. 1 gives an overview of the pipeline. Shaded boxes
+come from the base study [1]; dashed boxes are the additions
+made in this work.
+Fig. 1. Overall architecture: telemetry collection and labelling (base study),
+followed by the forward-chaining evaluation, feature sets, detectors and
+analyses added here.
+A. Baseline Reproduction
+to 1. Removing destination namespace and pod lowers
+We reproduced the Random Forest on all thirteen attributes
+and the four-rule detector (CROSS_NS_DB_ACCESS,
+CONNECTION_FLOOD, LATERAL_MOVEMENT and
+SENSITIVE_PORT_SCAN). Feature importance was
+measured by Gini impurity, and a first ablation removed
+destination namespace and destination pod.
+B. Identity Ablation
+Using forward-chaining folds, we trained the forest with
+(a) all thirteen attributes, (b) no observation point, (c) no pod,
+namespace or identity attributes, and (d) neither observation
+point nor identity attributes. Set (d) leaves only ports and
+protocol-flag indicators.
+C. Window Features
+Treating every flow as an independent record discards the
+relations between flows, which motivates aggregate features
+such as ours [3]. For each source pod we aggregate its
+connections within a 10 s and a 60 s window and attach ten
+values to the flow: number of distinct destination pods,
+distinct namespaces and distinct destination ports; connection
+count; ratio of connections to sensitive ports; entropy of the
+destination distribution; mean inter-arrival time; SYN ratio;
+FIN ratio; and the ratio of cross-namespace connections. Pod
+identity is used only to group flows, never as a model input.
+The window model uses the same Random Forest settings
+and the same folds as set (a).
+D. Model Benchmark and Imbalance Strategies
+We compared ten classifiers: Random Forest, Extra Trees,
+XGBoost, LightGBM, Decision Tree, Logistic Regression,
+Isolation Forest, LOF, an autoencoder and a GRU. The
+benchmark models receive the 13 flow features plus the ten
+10 s window features (23 inputs); Isolation Forest, LOF and
+the autoencoder are trained on benign data only. The GRU
+reads sequences of 16 flows per source pod, so only pods with
+at least 16 eligible flows enter its evaluation, and its scores
+are not strictly comparable with the other models. With
+Random Forest fixed, we then compared no class weighting,
+balanced weighting, balanced weighting plus undersampling,
+SMOTE, and random undersampling.
+E. Hybrid Detection
+We blended a continuous rule score with the forest
+probability as in (6), for α ∈ {0, 0.2, …, 1}, and trained a
+logistic-regression meta-learner on the two scores.
+shybrid = α srule + (1 − α) sRF
+V. RESULTS
+A. Baseline Reproduction
+(6)
+Table I gives the baseline under blocked cross-validation
+(column 2) beside our forward-chaining results (column 3).
+The forest reaches a recall of 0.833 but a precision of 0.558
+with wide variation between folds (±0.325), and its AUPRC
+of 0.284 is slightly below the rules' 0.311. Gini importance is
+concentrated on the destination side: destination identity
+(0.206), destination port (0.162), destination namespace
+(0.150) and destination pod (0.124) together carry 0.642 of
+the importance against 0.229 for the source side, a ratio of 2.8
+AUPRC from 0.284 to 0.263 (−7.5%).
+TABLE I
+BASE EVALUATION VERSUS FORWARD-CHAINING
+Metric
+RF base[1]
+Precision
+0.558
+RF fwd
+Recall
+0.722
+0.833
+0.750
+F1
+0.552
+FPR
+0.641
+2.2e-4
+1.0e-4
+AUPRC
+0.284
+0.523
+Under forward-chaining validation the forest reaches an
+AUPRC of 0.523 and an F1-score of 0.641, against 0.284 and
+0.552 in the base evaluation. Recall is lower (0.750 against
+0.833) while the false-positive rate halves, and the rule score
+reaches an AUPRC of 0.421 on the same test rows. No alert
+threshold was fixed for the rule score under this protocol, so
+only its AUPRC is reported, and the rule alert counts below
+come from the full dataset and are not comparable. These
+figures suggest that the forest ranks flows better under a
+stricter, time-ordered protocol, and both detectors are scored
+on identical rows. We do not present this as proof of a better
+model. The base figures average folds 1, 2 and 5, ours use
+folds 2 and 5 only, fold 5 holds 264 of the 368 test attacks,
+and we did not separate the effect of the protocol from that of
+the changed fold set.
+The rule detector, scored over the full dataset, has a
+precision of 0.423, a recall of 0.746 and an F1-score of 0.540;
+it
+raised 803 alerts, of which 340 were true.
+CROSS_NS_DB_ACCESS produced 749 of the 803 alerts
+(324 of them true), while SSENITIVE_PORT_SCAN never
+fired.
+Accuracy deserves a caution. Benign flows constitute
+99.986% of the dataset, so a detector that never raises an alert
+already achieves an accuracy of approximately 0.9999. Table
+II presents the Random Forest accuracy at the 0.5 threshold
+for the two test folds. In fold 2, the forest achieves an
+accuracy of 0.99980 and detects all 104 attacks. In fold 5, it
+achieves an accuracy of 0.99978 but misses 142 of 264
+attacks. These results show that accuracy alone is not
+sufficient to evaluate detection performance, particularly
+with highly imbalanced data. Therefore, we rank the models
+using AUPRC, precision, recall and F1-score.
+TABLE II
+ACCURACY VERSUS ALL-BENIGN BASELINE (RF, THRESHOLD 0.5)
+Fold
+Accuracy
+Recall
+2 (104 attacks)
+0.99980
+1.000
+5 (264 attacks)
+0.99978
+B. Identity Dependence and Window Features
+0.462
+Table III shows the effect of removing identity under
+forward-chaining validation. Dropping the observation point
+costs little (0.523 to 0.507). Dropping every identity attribute
+lowers AUPRC to 0.226, a fall of 56.7%, and the FPR rises
+from 1.0e-4 to 1.4e-3. With only ports and flags left, AUPRC
+is 0.041. The relative drop is large, though it should be read
+next to the very low prevalence of 0.000289. Removing only
+destination namespace and pod, as in the base study, leaves
+the F1-score at 0.641 and lowers AUPRC just from 0.523 to
+0.517 (−1.3%), because destination identity, destination port
+and the source-side identities remain available.
+TABLE III
+ ABLATION AND WINDOW FEATURES (AUPRC, FORWARD-CHAINING)
+Feature set AUPRC P R F1 FPR
+13 flow features 0.523 0.72 0.75 0.64 1.0e-4
+No obs. point 0.507 0.72 0.75 0.64 1.0e-4
+No identity 0.226 0.29 0.58 0.35 1.4e-3
+No obs. + identity 0.041 0.24 0.75 0.35 2.4e-3
+Window 10 s 0.324 0.72 0.74 0.63 1.0e-4
+Window 60 s 0.435 0.72 0.82 0.70 1.0e-4
+
+The behavioural windows recover much of the lost signal
+without using names. The 10 s window gives an AUPRC of
+0.324 and the 60 s window 0.435, nearly double the identity
+free flow model (0.226) and about 83% of the full model
+(0.523). The 60 s window also has the best recall (0.818) and
+F1 (0.697) of any configuration in Table III. A longer
+window plausibly helps because scanning and database
+probing show up as sustained fan-out rather than as a single
+odd flow, but we did not isolate which of the ten features is
+responsible.
+C. Model Benchmark
+Table IV ranks the ten classifiers. The forest’s AUPRC
+here (0.554) differs from Table I (0.523) because the
+benchmark uses a different input set. Extra Trees (0.559) and
+Random Forest (0.554) lead, followed by LightGBM (0.502),
+Decision Tree (0.472) and Logistic Regression (0.450). The
+two top models also have the smallest fold-to-fold spread.
+XGBoost has a lower mean (0.350) and the largest variance
+(±0.188); at the default 0.5 threshold its FPR is 2.4e-3.
+Isolation Forest flags every attack (recall 1.00) but also 23%
+of benign flows; LOF flags 39% of benign flows and no
+attacks; the GRU flags 39.9% of benign flows while recalling
+0.86 of attacks. The autoencoder is close to chance.
+Accuracy, averaged over folds 2 and 5, is 99.979–99.980%
+for the four leading models. This is only marginally above the
+99.971% that an all-benign detector would score, and
+LightGBM (99.980%), Extra Trees (99.979%) and Random
+Forest (99.979%) differ by a few flows out of 636,025 per
+fold. Logistic Regression (99.966%), XGBoost (99.751%)
+and the autoencoder (99.73%) fall below the all-benign
+baseline, and Isolation Forest, LOF and the GRU fall far
+below it. Accuracy therefore exposes poor detectors but
+cannot rank the leading ones. No single model dominates.
+Extra Trees has the highest AUPRC (0.559 against 0.554 for
+Random Forest), but LightGBM has the best recall (0.811
+against 0.731) and F1-score (0.666 against 0.624), at the cost
+of a lower AUPRC (0.502), lower precision (0.68) and a
+slightly higher FPR (1.3e-4). The gaps between these three
+are smaller than their fold-to-fold variation. Unsupervised
+“novelty” is thus not a usable proxy for maliciousness on this
+traffic, consistent with the base-rate difficulty noted in [2].
+Figure 2 shows the precision–recall curves.
+TABLE IV
+ MODEL BENCHMARK (MEAN OF TEST FOLDS 2 AND 5)
+Model AUPRC Acc.
+(%) P R F1 FPR
+Extra Trees 0.559±0.027 99.979 0.72 0.73 0.63 1.0e-4
+Random Forest 0.554±0.005 99.979 0.72 0.73 0.62 1.0e-4
+LightGBM 0.502±0.097 99.980 0.68 0.81 0.67 1.3e-4
+Decision Tree 0.472±0.006 99.979 0.72 0.74 0.63 1.0e-4
+Logistic Reg. 0.450±0.066 99.966 0.43 0.70 0.51 2.2e-4
+XGBoost 0.350±0.188 99.751 0.24 0.75 0.35 2.4e-3
+GRU 0.248±0.006 60.12 0.01 0.86 0.02 4.0e-1
+Autoencoder 0.031±0.005 99.73 0.02 0.03 0.02 2.4e-3
+Isolation Forest 0.012±0.007 76.781 0.00 1.00 0.00 2.3e-1
+LOF 0.000±0.000 61.156 0.00 0.00 0.00 3.9e-1
+
+
+Fig. 2. Precision–recall curves of the ten classifiers. Legend values use
+pooled test predictions and therefore differ slightly from the fold-averaged
+figures in Table IV.
+D. Class Imbalance
+Table V shows why AUPRC alone can mislead. With no
+class weighting the forest has an AUPRC of 0.570, among
+the highest, yet recall is 0.053 at the default threshold, so
+almost no attacks are flagged. Balanced weighting raises
+recall to 0.731 (F1 0.624). Adding undersampling gives the
+best AUPRC (0.577) at similar recall. Random
+undersampling has the best recall (0.750) and F1 (0.641) but
+a lower AUPRC (0.512). SMOTE is weaker than weighting
+on both recall (0.497) and AUPRC (0.544). The strategies
+mostly differ in where the decision threshold falls, not in how
+well they rank flows.
+TABLE V
+ IMBALANCE STRATEGIES (RANDOM FOREST)
+Strategy AUPRC Recall F1
+No weighting 0.570 0.053 0.099
+Balanced 0.554 0.731 0.624
+Balanced + undersample 0.577 0.727 0.620
+SMOTE 0.544 0.497 0.546
+Undersampling 0.512 0.750 0.641
+
+E. Hybrid Rule/ML Detection
+Table VI compares the Random Forest, rule-based detector
+and hybrid approaches across the two test folds. The rule
+based detector achieves AUPRC values of 0.439 and 0.486 in
+folds 2 and 5, respectively, but has very low precision (0.0036
+and 0.0019), indicating that it generates many false positive
+predictions. The Random Forest performs better, achieving
+AUPRC values of 0.549 and 0.559, with F1-scores of 0.615
+and 0.632, respectively.
+For the linear blending approach, the best blend selected
+by the evaluation was α = 0.0 in both folds, giving the same
+AUPRC as the Random Forest alone. This indicates that
+adding the rule score did not improve the fold-level ranking
+performance. The logistic-regression stacking approach
+achieved AUPRC values of 0.5491 and 0.5592 in folds 2 and
+5, respectively, but showed very low recall (0.0577 and
+0.0114) at the default threshold of 0.5.
+In the pooled evaluation, the Random Forest achieved an
+AUPRC of 0.5391, compared with 0.4061 for the rule-based
+detector, 0.4855 for stacking and 0.4997 for the linear blend
+(α = 0.4). Overall, neither fusion approach consistently
+outperformed the Random Forest in AUPRC. These results
+indicate that combining rule-based and machine-learning
+scores did not provide a consistent improvement in detection
+performance.
+TABLE VI
+HYBRID DETECTION (F1 / AUPRC PER FOLD)
+Method
+Fold-2 F1
+Fold-2
+AUPRC
+RF only
+0.615
+0.549
+Fold-5 F1
+Fold-5
+AUPRC
+Rules only
+0.632
+0.007
+0.439
+0.559
+Best linear blend
+0.004
+0.615
+(α=0.0)
+0.5490
+0.632
+0.486
+0.5592
+Stacking LR
+0.615
+0.5491
+0.667
+VI. DISCUSSION AND LIMITATIONS
+0.5592
+Our main finding concerns evaluation. Under forward
+chaining validation, a large share of the forest's skill sits in
+names. A model that has learned that traffic to a particular
+database namespace is suspicious will score well on this
+cluster and may fail on another whose pods are named
+differently. The window features offer a partial remedy: they
+use no names as inputs and still recover roughly four-fifths of
+the full model's AUPRC. They are not free of dataset bias,
+since fan-out and sensitive-port ratios reflect how these
+particular attacks were staged.
+Several limits restrict what can be claimed. (i) There are
+only 456 attack flows, two attack groups and two forward
+chaining test folds (368 attacks), so every fold-level number
+rests on a handful of events. (ii) The baseline AUPRC of
+0.284 and the forward-chaining AUPRC of 0.523 come from
+different protocols and fold sets (Table I), so the gap is
+suggestive, not a controlled improvement. (iii) Results come
+from one dataset and one cluster; no external replication was
+attempted. (iv) No significance test is reported, and the
+differences among the leading models are small relative to
+the variation between the two folds. (v) Fixed thresholds were
+used for most tables; operating points were not tuned on held
+out validation data.
+VII. CONCLUSION
+We re-evaluated an eBPF-based Kubernetes attack
+detector under time-ordered validation and found that its
+accuracy depends heavily on pod and namespace identity.
+Ten behavioural features aggregated over a 60 s window
+restore much of the lost performance without using names
+(AUPRC 0.435 against 0.226). Among ten classifiers, tree
+ensembles perform best (Extra Trees on AUPRC, LightGBM
+on recall and F1) and unsupervised detectors do not work on
+this data, but only two test folds contain attacks, so the
+differences among the leading models cannot be judged
+reliably. Simple rule/ML blending does not give a consistent
+gain. Future work should collect more attack types and
+clusters, evaluate with grouped and time-ordered splits at
+once.
+REFERENCES
+[1] A. Oppong-Asante, B. Kyiewu, C. Amponsah, L. Bessa-Simons, and C.
+Boakye Yiadom, “Runtime detection of attacks and misconfigurations
+in cloud-native Kubernetes environments using eBPF network
+telemetry,” J. Comput. Virol. Hacking Tech., Art. no. 89, 2026, doi:
+10.1007/s11416-026-00671-8.
+[2] P. Goldschmidt and D. Chudá, “Network intrusion datasets: A survey,
+limitations, and recommendations,” Comput. Secur., vol. 156, Art. no.
+104510, 2025, doi: 10.1016/j.cose.2025.104510.
+[3] N. Mohamed and H. Taherdoost, “IOTTRUST: Graph-based anomaly
+detection for IoT intrusion using network flow topology and community
+structure analysis on UNSW-NB15,” Front. Big Data, 2026, doi:
+10.3389/fdata.2026.1885965.
+[4] S. F. Amin and A. D. Jadhav, “Optimizing network intrusion detection
+with SMOTE-based random forest,” in Proc. ICONAT, 2025, doi:
+10.1109/ICONAT66879.2025.11362473.
+[5] J. G. Almaraz-Rivera, “An anomaly-based detection system for
+monitoring Kubernetes infrastructures,” IEEE Latin Amer. Trans., vol.
+21, no. 3, 2023, doi: 10.1109/TLA.2023.10068850.
+[6] J. Flora et al., “μDetector: Automated intrusion detection for
+microservices,” in Proc. IEEE Int. Conf. Softw. Anal., Evol.
+Reengineering
+(SANER),
+10.1109/SANER56733.2023.00084.
+2023,
+doi:
+[7] R. Morsli et al., “Multidimensional intrusion detection system for
+containerized environments,” in Proc. IEEE Int. Conf. Netw.
+Softwarization
+(NetSoft),
+10.1109/NetSoft64993.2025.11080585.
+2025,
+doi:
+[8] A. Joshi and A. Segireddy, “Adaptive runtime security for Kubernetes
+using eBPF telemetry and machine learning,” in Proc. ICOECA, 2026,
+doi: 10.1109/ICOECA68095.2026.11485567.
+[9] M. Verkerken et al., “ChronosGuard: A hierarchical machine learning
+IDS for modern clouds,” in Proc. Int. Conf. Netw. Service Manag.
+(CNSM), 2024, doi: 10.23919/CNSM62983.2024.10814370.
+[10] S. Kalafatidis et al., “C-Shield: LLM-enhanced cybersecurity platform
+for intrusion detection in Kubernetes clusters,” in Proc. Int. Conf. Inf.
+Netw. (ICIN), 2026, doi: 10.1109/ICIN69025.2026.11481833.
+[11] A. Abdennebi et al., “Sec-Llama: A compact fine-tuned LLM for
+network intrusion detection in Kubernetes clusters,” in Proc. ICMLCN,
+2025, doi: 10.1109/ICMLCN64995.2025.11140090.
+[12] G. Budigiri et al., “Elastic cross-layer orchestration of network policies
+in the Kubernetes stack,” IEEE Trans. Netw. Service Manag., vol. 22,
+no. 2, 2025, doi: 10.1109/TNSM.2025.3531040.
+[13] G. Yoon et al., “Container-specific service mesh-based system for
+mitigating lateral movement attacks,” IEEE Trans. Cloud Comput., vol.
+14, no. 1, 2026, doi: 10.1109/TCC.2026.3657486.
+[14] A. M. Shenoy et al., “Runtime threat mitigation in Kubernetes using
+Falco, Falcosidekick, and Kyverno,” in Proc. ICCCA, 2025, doi:
+10.1109/ICCCA66364.2025.11325363.
+[15] C. Cesarano and R. Natella, “KubeFence: Security hardening of the
+Kubernetes attack surface,” in Proc. IEEE/IFIP Int. Conf. Dependable
+Syst. Netw. (DSN), 2025, doi: 10.1109/DSN64029.2025.00054.
+[16] R. Kim, J. Ryu, S. Kim, S. Lee, and S. Kim, “Detecting cryptojacking
+containers using eBPF-based security runtime and machine learning,”
+Electronics, vol. 14, no. 6, Art. no. 1208, 2025, doi:
+10.3390/electronics14061208.
+[17] B. Kyiewu et al., “Labeled Hubble flow dataset (version 4) and
+reproducibility package for Kubernetes eBPF runtime detection,”
+Zenodo,
+doi:
+10.5281/zenodo.21826576;
+code:
+https://github.com/Bernard2468/k8s-ebpf-runtime-detection.

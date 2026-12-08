@@ -1,0 +1,149 @@
+{
+  "eval_protocol": "forward-chaining CV (train past, test future)",
+  "n_folds": 5,
+  "A_cross_validation": {
+    "full_features": {
+      "features": [
+        "src_namespace_enc",
+        "dst_namespace_enc",
+        "src_pod_enc",
+        "dst_pod_enc",
+        "dst_port",
+        "src_port",
+        "cross_ns",
+        "is_sensitive_port",
+        "obs_point_enc",
+        "has_syn",
+        "has_fin",
+        "src_identity",
+        "dst_identity"
+      ],
+      "folds": [
+        {
+          "fold": 2,
+          "test_attacks": 104,
+          "precision": 0.4444444444444444,
+          "recall": 1.0,
+          "f1": 0.6153846153846153,
+          "fpr": 0.00020442790849806814,
+          "tp": 104,
+          "fp": 130,
+          "fn": 0,
+          "tn": 635791
+        },
+        {
+          "fold": 5,
+          "test_attacks": 264,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "fpr": 0.0,
+          "tp": 132,
+          "fp": 0,
+          "fn": 132,
+          "tn": 635761
+        }
+      ],
+      "mean_precision": 0.7222222222222222,
+      "std_precision": 0.2777777777777778,
+      "mean_recall": 0.75,
+      "std_recall": 0.25,
+      "mean_f1": 0.641025641025641,
+      "std_f1": 0.02564102564102566,
+      "mean_fpr": 0.00010221395424903407,
+      "std_fpr": 0.00010221395424903407
+    },
+    "ablated_features": {
+      "removed": [
+        "dst_namespace_enc",
+        "dst_pod_enc"
+      ],
+      "folds": [
+        {
+          "fold": 2,
+          "test_attacks": 104,
+          "precision": 0.4444444444444444,
+          "recall": 1.0,
+          "f1": 0.6153846153846153,
+          "fpr": 0.00020442790849806814,
+          "tp": 104,
+          "fp": 130,
+          "fn": 0,
+          "tn": 635791
+        },
+        {
+          "fold": 5,
+          "test_attacks": 264,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666,
+          "fpr": 0.0,
+          "tp": 132,
+          "fp": 0,
+          "fn": 132,
+          "tn": 635761
+        }
+      ],
+      "mean_precision": 0.7222222222222222,
+      "mean_recall": 0.75,
+      "mean_f1": 0.641025641025641,
+      "mean_fpr": 0.00010221395424903407
+    }
+  },
+  "B_auprc": {
+    "rf_full": 0.5232183059883867,
+    "rf_ablated": 0.5164843423988922,
+    "rule_based": 0.420478884187421,
+    "baseline": 0.0002892968043708974,
+    "note": "RF and rule evaluated on identical test folds"
+  },
+  "C_ablation": {
+    "f1_full": 0.641025641025641,
+    "f1_ablated": 0.641025641025641,
+    "f1_absolute_drop": 0.0,
+    "f1_relative_pct": 0.0
+  },
+  "D_leakage": {
+    "obs_point_stats": [
+      {
+        "obs_point": "TO_ENDPOINT",
+        "total": 768596,
+        "attacks": 232,
+        "attack_rate": 0.00030184908586565636
+      },
+      {
+        "obs_point": "TO_OVERLAY",
+        "total": 135768,
+        "attacks": 224,
+        "attack_rate": 0.0016498733132991573
+      },
+      {
+        "obs_point": "TO_STACK",
+        "total": 2275761,
+        "attacks": 0,
+        "attack_rate": 0.0
+      }
+    ],
+    "chi2": 2610.1306063118186,
+    "p_value": 0.0,
+    "dof": 2
+  },
+  "feature_importances": {
+    "src_namespace_enc": 0.06455455863986141,
+    "dst_namespace_enc": 0.1500939646089327,
+    "src_pod_enc": 0.07520277206592178,
+    "dst_pod_enc": 0.12408283646955637,
+    "dst_port": 0.16191534901360605,
+    "src_port": 0.005665023355335618,
+    "cross_ns": 0.010871932492387259,
+    "is_sensitive_port": 0.03915387173931858,
+    "obs_point_enc": 0.07733232202670541,
+    "has_syn": 9.75065185283401e-06,
+    "has_fin": 0.001259105164343941,
+    "src_identity": 0.08359432450664771,
+    "dst_identity": 0.20626418926553053
+  },
+  "dst_side_importance": 0.6423563393576257,
+  "src_side_importance": 0.22901667856776653,
+  "dst_src_ratio": 2.804845233870384
+}

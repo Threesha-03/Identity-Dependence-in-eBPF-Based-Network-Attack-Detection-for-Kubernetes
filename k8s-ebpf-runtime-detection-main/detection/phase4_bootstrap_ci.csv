@@ -1,0 +1,4 @@
+model,auprc_point,ci_low,ci_high,n_folds
+RandomForest,0.539145,0.483727,0.597449,2
+ExtraTrees,0.524755,0.471863,0.577205,2
+XGBoost,0.469954,0.409507,0.532986,2

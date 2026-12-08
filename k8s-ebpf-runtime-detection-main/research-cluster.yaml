@@ -1,0 +1,18 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: research-cluster
+nodes:
+  - role: control-plane
+  - role: worker
+    labels:
+      node-purpose: frontend-attacker
+  - role: worker
+    labels:
+      node-purpose: backend-database
+  - role: worker
+    labels:
+      node-purpose: monitoring
+networking:
+  disableDefaultCNI: true   # We'll install Cilium as CNI
+  podSubnet: "10.244.0.0/16"
+  serviceSubnet: "10.96.0.0/12"

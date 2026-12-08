@@ -1,0 +1,13 @@
+experiment,model,fold,threshold_source,precision,recall,f1,fpr,auprc,tp,fp,fn,tn,threshold
+fold2_default_0.5,RandomForest,2,default_0.5,0.444444,1.0,0.615385,0.000204,0.549012,104,130,0,635791,0.5
+fold2_train_tuned,RandomForest,2,train_tuned,0.444444,1.0,0.615385,0.000204,0.549012,104,130,0,635791,0.05
+fold2_default_0.5,ExtraTrees,2,default_0.5,0.444444,1.0,0.615385,0.000204,0.585911,104,130,0,635791,0.5
+fold2_train_tuned,ExtraTrees,2,train_tuned,0.444444,1.0,0.615385,0.000204,0.585911,104,130,0,635791,0.05
+fold2_default_0.5,XGBoost,2,default_0.5,0.666667,0.019231,0.037383,2e-06,0.587284,2,1,102,635920,0.5
+fold2_train_tuned,XGBoost,2,train_tuned,0.444444,1.0,0.615385,0.000204,0.587284,104,130,0,635791,0.05
+fold5_default_0.5,RandomForest,5,default_0.5,1.0,0.462121,0.632124,0.0,0.559168,122,0,142,635761,0.5
+fold5_train_tuned,RandomForest,5,train_tuned,1.0,0.208333,0.344828,0.0,0.559168,55,0,209,635761,0.81
+fold5_default_0.5,ExtraTrees,5,default_0.5,1.0,0.469697,0.639175,0.0,0.532128,124,0,140,635761,0.5
+fold5_train_tuned,ExtraTrees,5,train_tuned,0.065832,0.776515,0.121374,0.004576,0.532128,205,2909,59,632852,0.05
+fold5_default_0.5,XGBoost,5,default_0.5,1.0,0.003788,0.007547,0.0,0.503199,1,0,263,635761,0.5
+fold5_train_tuned,XGBoost,5,train_tuned,1.0,0.234848,0.380368,0.0,0.503199,62,0,202,635761,0.205

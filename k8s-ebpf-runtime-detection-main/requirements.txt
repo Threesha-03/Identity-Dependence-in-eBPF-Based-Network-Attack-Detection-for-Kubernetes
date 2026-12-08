@@ -1,0 +1,26 @@
+# Python dependencies for the detection and evaluation scripts.
+# Pin these to the exact versions from the machine that produced the
+# paper's results before archiving, so reviewers reproduce them exactly.
+#
+# Tested with Python 3.10+.
+
+# ── Phase 1 / 2 (core) ──────────────────────────────────────────
+numpy
+pandas
+scikit-learn
+matplotlib
+scipy
+joblib
+
+# ── Phase 3 (model benchmark) ───────────────────────────────────
+# Required for supervised gradient boosting
+xgboost
+lightgbm
+
+# Required for SMOTE and undersampling imbalance strategies
+imbalanced-learn
+
+# Required for GRU sequence model and Autoencoder
+# Install CPU-only torch to avoid large CUDA download unless you have a GPU:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch

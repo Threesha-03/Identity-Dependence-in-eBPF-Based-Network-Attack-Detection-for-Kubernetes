@@ -1,0 +1,5 @@
+# Normalize line endings. Shell scripts and text artifacts use LF so they run
+# correctly on the Linux kind testbed regardless of the OS they were authored on.
+* text=auto eol=lf
+*.png binary
+*.pdf binary

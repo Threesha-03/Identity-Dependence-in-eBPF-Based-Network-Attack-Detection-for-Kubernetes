@@ -1,0 +1,21 @@
+# ── Local tooling / editor state (NOT part of the research) ──────────
+.claude/
+.vscode/
+__pycache__/
+*.pyc
+
+# ── Large generated detector output (~799 MB) ────────────────────────
+# Exceeds GitHub's 100 MB per-file limit. Regenerate with the detectors.
+detection/alerts_rule_based.jsonl
+
+# ── Dataset is archived on Zenodo (DOI in dataset/README.md), NOT in git ──
+#    It exceeds GitHub's 100 MB per-file limit. Dropping the file locally as
+#    dataset/research_dataset_v4.jsonl will NOT stage it. dataset/README.md
+#    (schema + DOI) is still tracked.
+dataset/*.jsonl
+
+# ── Note: the trained model + encoders (detection/rf_model.joblib,
+#    detection/label_encoders.joblib) are a requested reproducibility
+#    artifact — commit them (or archive on Zenodo with the dataset).
+#    Ignore only stray local pickles.
+/*.pkl

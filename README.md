@@ -5,6 +5,9 @@ contains the testbed definition, misconfiguration and workload manifests,
 Hubble/eBPF flow-collection scripts, and the behavioral-rule and Random Forest
 detectors used to produce the results.
 
+The extended evaluation, phase scripts and results, and updated paper are in
+[`k8s-ebpf-runtime-detection-main/`](./k8s-ebpf-runtime-detection-main/).
+
 > **Source of truth for the paper's numbers:** [`revised_eval.py`](revised_eval.py)
 > and its output [`detection/revised_eval_results.json`](detection/revised_eval_results.json),
 > which reproduce Tables 6–10 and Fig. 5. Earlier drafts that used a different

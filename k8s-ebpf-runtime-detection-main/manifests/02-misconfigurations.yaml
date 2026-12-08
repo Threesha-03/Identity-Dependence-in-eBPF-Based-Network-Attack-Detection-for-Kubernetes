@@ -1,0 +1,61 @@
+# ── M2: Overly permissive RBAC ────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: overprivileged-sa
+  namespace: attacker
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: attacker-cluster-admin
+subjects:
+- kind: ServiceAccount
+  name: overprivileged-sa
+  namespace: attacker
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+# ── M3: Privileged container + hostPath mount ─────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: attacker-privileged
+  namespace: attacker
+  labels:
+    app: attacker-privileged
+    misconfiguration: M3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: attacker-privileged
+  template:
+    metadata:
+      labels:
+        app: attacker-privileged
+        misconfiguration: M3
+    spec:
+      serviceAccountName: overprivileged-sa
+      containers:
+      - name: attacker-privileged
+        image: nicolaka/netshoot
+        command: ["sleep", "infinity"]
+        securityContext:
+          privileged: true
+          capabilities:
+            add: ["NET_ADMIN", "SYS_PTRACE", "SYS_ADMIN"]
+        volumeMounts:
+        - name: host-root
+          mountPath: /host
+        - name: host-proc
+          mountPath: /host-proc
+      volumes:
+      - name: host-root
+        hostPath:
+          path: /
+      - name: host-proc
+        hostPath:
+          path: /proc

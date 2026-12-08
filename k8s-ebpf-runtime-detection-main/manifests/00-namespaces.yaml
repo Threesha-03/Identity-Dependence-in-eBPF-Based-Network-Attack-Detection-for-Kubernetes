@@ -1,0 +1,26 @@
+# Five purpose-defined namespaces (paper §3.4).
+# Apply this BEFORE 01-baseline-deployments.yaml and 02-misconfigurations.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: frontend
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backend
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: database
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: attacker
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring

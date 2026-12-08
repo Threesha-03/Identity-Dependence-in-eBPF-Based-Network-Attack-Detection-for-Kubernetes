@@ -1,0 +1,182 @@
+{
+  "eval_protocol": "forward-chaining CV, per-fold LabelEncoder",
+  "n_folds": 5,
+  "flow_ablations": {
+    "(a) Full 13 features": {
+      "features": [
+        "src_namespace_enc",
+        "dst_namespace_enc",
+        "src_pod_enc",
+        "dst_pod_enc",
+        "dst_port",
+        "src_port",
+        "cross_ns",
+        "is_sensitive_port",
+        "obs_point_enc",
+        "has_syn",
+        "has_fin",
+        "src_identity",
+        "dst_identity"
+      ],
+      "n_features": 13,
+      "auprc": 0.5232183059883867,
+      "mean_precision": 0.7222222222222222,
+      "std_precision": 0.2777777777777778,
+      "mean_recall": 0.75,
+      "std_recall": 0.25,
+      "mean_f1": 0.641025641025641,
+      "std_f1": 0.02564102564102566,
+      "mean_fpr": 0.00010221395424903407
+    },
+    "(b) No obs_point": {
+      "features": [
+        "src_namespace_enc",
+        "dst_namespace_enc",
+        "src_pod_enc",
+        "dst_pod_enc",
+        "dst_port",
+        "src_port",
+        "cross_ns",
+        "is_sensitive_port",
+        "has_syn",
+        "has_fin",
+        "src_identity",
+        "dst_identity"
+      ],
+      "n_features": 12,
+      "auprc": 0.5072766845618507,
+      "mean_precision": 0.7222222222222222,
+      "std_precision": 0.2777777777777778,
+      "mean_recall": 0.75,
+      "std_recall": 0.25,
+      "mean_f1": 0.641025641025641,
+      "std_f1": 0.02564102564102566,
+      "mean_fpr": 0.00010221395424903407
+    },
+    "(c) No identity/name features": {
+      "features": [
+        "dst_port",
+        "src_port",
+        "cross_ns",
+        "is_sensitive_port",
+        "obs_point_enc",
+        "has_syn",
+        "has_fin"
+      ],
+      "n_features": 7,
+      "auprc": 0.22635261187799552,
+      "mean_precision": 0.2867540200168439,
+      "std_precision": 0.21694968368685977,
+      "mean_recall": 0.5769230769230769,
+      "std_recall": 0.07692307692307693,
+      "mean_f1": 0.3457717286839014,
+      "std_f1": 0.22326592821986424,
+      "mean_fpr": 0.001436060990340836
+    },
+    "(d) No obs_point + no identity": {
+      "features": [
+        "dst_port",
+        "src_port",
+        "cross_ns",
+        "is_sensitive_port",
+        "has_syn",
+        "has_fin"
+      ],
+      "n_features": 6,
+      "auprc": 0.040635710860290386,
+      "mean_precision": 0.24392560926595783,
+      "std_precision": 0.2005188351784866,
+      "mean_recall": 0.75,
+      "std_recall": 0.25,
+      "mean_f1": 0.34763179332014427,
+      "std_f1": 0.26775282206447104,
+      "mean_fpr": 0.002390023366905677
+    }
+  },
+  "window_features": {
+    "10s window": {
+      "features": [
+        "w_unique_dst_count_10s",
+        "w_unique_ns_count_10s",
+        "w_unique_port_count_10s",
+        "w_conn_count_10s",
+        "w_sensitive_port_ratio_10s",
+        "w_dst_entropy_10s",
+        "w_mean_iat_s_10s",
+        "w_syn_ratio_10s",
+        "w_fin_ratio_10s",
+        "w_cross_ns_ratio_10s"
+      ],
+      "auprc": 0.3239190329278039,
+      "mean_precision": 0.7222222222222222,
+      "std_precision": 0.2777777777777778,
+      "mean_recall": 0.7386363636363636,
+      "std_recall": 0.26136363636363635,
+      "mean_f1": 0.6307692307692307,
+      "std_f1": 0.015384615384615441,
+      "mean_fpr": 0.00010221395424903407
+    },
+    "60s window": {
+      "features": [
+        "w_unique_dst_count_60s",
+        "w_unique_ns_count_60s",
+        "w_unique_port_count_60s",
+        "w_conn_count_60s",
+        "w_sensitive_port_ratio_60s",
+        "w_dst_entropy_60s",
+        "w_mean_iat_s_60s",
+        "w_syn_ratio_60s",
+        "w_fin_ratio_60s",
+        "w_cross_ns_ratio_60s"
+      ],
+      "auprc": 0.4345696644198005,
+      "mean_precision": 0.7222222222222222,
+      "std_precision": 0.2777777777777778,
+      "mean_recall": 0.8181818181818181,
+      "std_recall": 0.18181818181818182,
+      "mean_f1": 0.6965811965811965,
+      "std_f1": 0.08119658119658124,
+      "mean_fpr": 0.00010221395424903407
+    }
+  },
+  "flow_feature_importances": {
+    "src_namespace_enc": 0.06455455863986141,
+    "dst_namespace_enc": 0.1500939646089327,
+    "src_pod_enc": 0.07520277206592178,
+    "dst_pod_enc": 0.12408283646955637,
+    "dst_port": 0.16191534901360605,
+    "src_port": 0.005665023355335618,
+    "cross_ns": 0.010871932492387259,
+    "is_sensitive_port": 0.03915387173931858,
+    "obs_point_enc": 0.07733232202670541,
+    "has_syn": 9.75065185283401e-06,
+    "has_fin": 0.001259105164343941,
+    "src_identity": 0.08359432450664771,
+    "dst_identity": 0.20626418926553053
+  },
+  "window_10s_feature_importances": {
+    "w_unique_dst_count_10s": 0.01736042237210243,
+    "w_unique_ns_count_10s": 0.006344943076797584,
+    "w_unique_port_count_10s": 0.01824249807372839,
+    "w_conn_count_10s": 0.05629570589929595,
+    "w_sensitive_port_ratio_10s": 0.2625380004228884,
+    "w_dst_entropy_10s": 0.043076537424899496,
+    "w_mean_iat_s_10s": 0.10847261835600604,
+    "w_syn_ratio_10s": 0.08326811236751226,
+    "w_fin_ratio_10s": 0.12088380540891759,
+    "w_cross_ns_ratio_10s": 0.2835173565978519
+  },
+  "window_60s_feature_importances": {
+    "w_unique_dst_count_60s": 0.0591186509715349,
+    "w_unique_ns_count_60s": 0.0025638455846297083,
+    "w_unique_port_count_60s": 0.029867831952076915,
+    "w_conn_count_60s": 0.03943037018229076,
+    "w_sensitive_port_ratio_60s": 0.22459918551632718,
+    "w_dst_entropy_60s": 0.03015053768469351,
+    "w_mean_iat_s_60s": 0.09959147978300781,
+    "w_syn_ratio_60s": 0.10367902322037383,
+    "w_fin_ratio_60s": 0.11746981837027798,
+    "w_cross_ns_ratio_60s": 0.29352925673478747
+  },
+  "baseline_auprc": 0.00014339058999253174
+}
